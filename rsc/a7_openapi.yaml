@@ -1,0 +1,898 @@
+
+openapi: "3.0.3"
+
+info:
+  version: "1.0"
+  title: "LBAW Okshon Web API"
+  description: "Web Resources Specification (A7) for Okshon"
+
+servers:
+  - url: http://lbaw.fe.up.pt
+    description: Production server
+
+tags:
+  - name: "M01: Authentication"
+  - name: "M02: Individual Profile"
+  - name: "M03: Auctions"
+  - name: "M04: Bids"
+  - name: "M05: Report"
+  - name: "M06: Rating"
+  - name: "M07: Following "
+  - name: "M08: Subscribed"
+  - name: "M09: Messages"
+  - name: "M10: Transactions"
+  - name: "M11: Administrator"
+  - name: "M12: Static Pages"
+  - name: "M13: Evaluation"
+
+paths:
+  /sign-in:
+    get:
+      operationId: R101
+      summary: "R101: Sign-in Form"
+      description: "Provide Sign-in form. Access: PUB"
+      tags:
+        - "M01: Authentication"
+      responses:
+        "200":
+          description: "Ok. Show Sign-in UI"
+
+    post:
+      operationId: R102
+      summary: "R102: Sign-in Action"
+      description: "Processes the Sign-in form submission. Access: PUB"
+      tags:
+        - "M01: Authentication"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                username:
+                  type: string
+                password:
+                  type: string
+                  format: password
+              required:
+                - password
+              oneOf:
+                - required: [email]
+                - required: [username]
+      responses:
+        "302":
+          description: "Redirect after processing the sign-in credentials."
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: "Successful authentication. Redirect to main page."
+                  value: "/main"
+                302Error:
+                  description: "Failed authentication. Redirect to sign-in form."
+                  value: "/sign-in"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /sign-out:
+    post:
+      operationId: R103
+      summary: "R103: sign-out Action"
+      description: "Logout the current authenticated user. Access: USR, ADM, EXP"
+      tags:
+        - "M01: Authentication"
+      responses:
+        "302":
+          description: "Redirect after processing sign-out."
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: "Successful sign-out. Redirect to sign-in form."
+                  value: "/sign-in"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /sign-up:
+    get:
+      operationId: R104
+      summary: "R104: Sign-up Form"
+      description: "Provide new user registration form. Access: PUB"
+      tags:
+        - "M01: Authentication"
+      responses:
+        "200":
+          description: "Ok. Show Sign-up UI"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      operationId: R105
+      summary: "R105: Sign-up Action"
+      description: "Processes the new user registration form submission. Access: PUB"
+      tags:
+        - "M01: Authentication"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                password:
+                  type: string
+                username:
+                  type: string
+                email:
+                  type: string
+              required:
+                - email
+                - password
+                - username
+      responses:
+        "302":
+          description: "Redirect after processing the new user information."
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                302Success:
+                  description: "Successful authentication. Redirect to user sign-in form."
+                  value: "/sign-in"
+                302Failure:
+                  description: "Failed authentication. Redirect to sign-up form."
+                  value: "/sign-up"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/pathID"
+
+    get:
+      operationId: R201
+      summary: "R201: View user profile"
+      description: "Show the individual user profile. Access: USR"
+      tags:
+        - "M02: Individual Profile"
+      responses:
+        "200":
+          description: "Ok. Show User Profile UI"
+          $ref: "#/components/responses/UserResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+    patch:
+      operationId: R202
+      summary: "R202: Edit user profile"
+      description: "Update user profile. Access: OWN / ADM"
+      tags:
+        - "M02: Individual Profile"
+
+      requestBody:
+        $ref: "#/components/requestBodies/UserRequest"
+
+      responses:
+        "200":
+          description: "Ok, updated user profile Successfully. Redirect to user {id} profile."
+          $ref: "#/components/responses/UserResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"  
+      
+
+  /users/{id}/profile-image:
+    parameters:
+      - $ref: "#/components/parameters/pathID"
+
+    patch:
+      operationId: R203
+      summary: "R203: Edit user profile image"
+      description: "Update user profile image. Access: OWN / ADM"
+      tags:
+        - "M02: Individual Profile"
+
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                profileImage:
+                  type: string
+                  format: binary
+                  description: "The file to upload"
+      responses:
+        "200":
+          description: "Ok, updated image successfully. Redirect to user {id} profile."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  profileImageURL:
+                    type: string
+                    format: uri
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /users/{id}/active-auctions:
+    parameters:
+      - $ref: "#/components/parameters/pathID"
+
+    get:
+      operationId: R204
+      summary: "R204: Get user's currently active auctions"
+      description: "Get the all the active auctions of the user. Access: USR"
+      tags:
+        - "M02: Individual Profile"
+
+      responses:
+        "200":
+          description: "Ok, successfully displayed active-auctions."
+          $ref: "#/components/responses/AuctionArrayResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+
+  /auctions:
+    get:
+      operationId: R301
+      summary: "R301: See auctions list"
+      description: "Show auctions"
+      tags:
+        - "M03: Auctions"
+      responses:
+        "200":
+          description: "OK, successfully displayed auctions."
+          $ref: "#/components/responses/AuctionArrayResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      operationId: R302
+      summary: "R302: Create auction action"
+      description: "Create's an auction with the given information. Access: USR"
+      tags:
+        - "M03: Auctions"
+
+      requestBody:
+        $ref: "#/components/requestBodies/AuctionRequest"
+
+      responses:
+        "200":
+          description: "OK, created auction successfully. Redirected to newly created auction page."
+          $ref: "#/components/responses/AuctionResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+
+  /auctions/create:
+    get:
+      operationId: R303
+      summary: "R303: Create auction form"
+      description: "Provide auction form. Access: USR"
+      tags:
+        - "M03: Auctions"
+      responses:
+        "200":
+          description: "Ok. Successfully displayed auction form."
+          $ref: "#/components/responses/AuctionResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+
+  /auctions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/pathID"
+
+    get:
+      operationId: R304
+      summary: "R304: View auction"
+      description: "Show all the information about an auction. Access: PUB"
+      tags:
+        - "M03: Auctions"
+      responses:
+        "200":
+          description: "Ok. Successfully displayed auction."
+          $ref: "#/components/responses/AuctionResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+    put:
+      operationId: R305
+      summary: "R305: Edit auction"
+      description: "Update auction information. Access: OWN"
+      tags:
+        - "M03: Auctions"
+
+      requestBody:
+        $ref: "#/components/requestBodies/AuctionRequest"
+
+      responses:
+        "200":
+          description: "Ok, successfully updated auction. Redirect to newly updated auction page."
+          $ref: "#/components/responses/AuctionResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+
+  /auctions/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/pathID"
+
+    put:
+      operationId: R306
+      summary: "R306: Cancel auction"
+      description: "Update auction information. Access: OWN / ADM"
+      tags:
+        - "M03: Auctions"
+        
+      responses:
+        "200":
+          description: "Ok, display 'successfully canceled auction'. Redirect to auctions page."
+
+  /auctions/{id}/edit:
+    parameters:
+      - $ref: "#/components/parameters/pathID"
+
+    get:
+      operationId: R307
+      summary: "R307: Edit auction form"
+      description: "Provide edit auction form. Access: OWN"
+      tags:
+        - "M03: Auctions"
+
+      responses:
+        "200":
+          description: "Ok. Successfully displayed auction form."
+          $ref: "#/components/responses/AuctionResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"  
+
+
+  /auctions/{id}/bids:
+    parameters:
+      - $ref: "#/components/parameters/pathID"
+
+    get:
+      operationId: R308
+      summary: "R308: Show auction's bids"
+      description: "Show Bid History of an auction. Access: USR / ADM"
+      tags:
+        - "M03: Auctions"
+        - "M04: Bids"    
+
+      responses:
+        "200":
+          description: "Ok. Successfully displayed Bid History."
+          $ref: "#/components/responses/BidArrayResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      operationId: R309
+      summary: "R309: Place a bid on an auction"
+      description: "Place a bid on a specific auction. The bid is associated with the logged-in user"
+      tags:
+        - "M03: Auctions"
+        - "M04: Bids"
+
+      requestBody:
+        $ref: "#/components/requestBodies/BidRequest"
+            
+      responses:
+        "200":
+          description: "Ok. Successfully placed a bid."
+          $ref: "#/components/responses/BidResponse"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /api/auctions:
+    get:
+      operationId: R310
+      summary: "R310: Search auctions API"
+      description: "Searches for auctions and returns the results as JSON. Access: PUB."
+
+      tags:
+        - "M03: Auction"
+
+      parameters:
+        - in: query
+          name: search
+          description: String to use for full-text search
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: category
+          description: Category of the auction
+          schema:
+            type: string
+          required: false
+        - in: query
+          name: minimumPrice
+          description: Lowest current bid value
+          schema:
+            type: number
+            format: float
+          required: false
+        - in: query
+          name: maximumPrice
+          description: Highest current bid value
+          schema:
+            type: number
+            format: float
+          required: false
+        - in: query
+          name: timeToEnd
+          description: Category of the auction
+          schema:
+            type: string
+            format: date-time
+          required: false
+        - in: query
+          name: attributes
+          schema:
+            $ref: "#/components/schemas/AuctionAttributes"
+          required: false
+
+      responses:
+        "200":
+          description: "Successfully retreived corresponding values to the search."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auctions:
+                    $ref: "#/components/schemas/AuctionArray"
+                  totalCount:
+                    type: integer
+                    description: "Total number of auctions matching the search criteria"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+
+  /api/users:
+    get:
+      operationId: R205
+      summary: "R205: Search Users API"
+      description: "Searches for users and returns the results as JSON. Access: PUB."
+
+      tags:
+        - "M02: Individual Profiles"
+
+      parameters:
+        - in: query
+          name: search
+          description: String to use for full-text search
+          schema:
+            type: string
+          required: false
+
+      responses:
+        "200":
+          description: "Successfully retreived an User."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auctions:
+                    $ref: "#/components/schemas/UserArray"
+                  totalCount:
+                    type: integer
+                    description: "Total number of users matching the search criteria"
+        "400":
+          $ref: "#/components/responses/InvalidDataSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized" 
+        "403":
+          $ref: "#/components/responses/Forbidden"                           
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+components:
+  parameters:
+    pathID:
+      in: path
+      name: id
+      description: "Current path ID"
+      schema:
+        type: integer
+      required: true
+
+  requestBodies:
+    UserRequest:
+      required: true
+      description: "User Details"
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              username:
+                type: string
+              email:
+                type: string
+              password:
+                type: string
+              description:
+                type: string
+
+    AuctionRequest:
+      required: true
+      description: "Auction Details"
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            properties:
+              auctionImages:
+                type: array
+                items:
+                  type: string
+                  format: binary
+                description: "The images of the auction"
+              title:
+                type: string
+              description:
+                type: string
+              minimumBid:
+                type: integer
+              category:
+                type: integer
+              attributes:
+                $ref: "#/components/schemas/AuctionAttributes"
+            required:
+              - title
+              - description
+              - category
+              - minimumBid
+    BidRequest:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Bid"
+  responses:
+    UserResponse:
+      description: "User"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/User"
+
+    AuctionResponse:
+      description: "Auction"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Auction"
+
+    AuctionArrayResponse:
+      description: "Auctions"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuctionArray"
+
+    BidResponse:
+      description: "Bid"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Bid"
+
+    BidArrayResponse:
+      description: "Bids"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/BidsArray"
+
+    InvalidDataSent:
+      description: "Invalid Data Sent"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    Unauthorized:
+      description: "Unauthorized action"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    Forbidden:
+      description: "Forbidden action"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"  
+
+    NotFound:
+      description: "Resource not found"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    ClientError:
+      description: "Some error on client"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    ServerError:
+      description: "Some error on server"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"    
+
+  schemas:
+    AuctionAttributes:
+      type: array
+      items:
+        type: object
+        properties:
+          attributeName:
+            type: string
+          attributeValue:
+            type: string
+        description: "List of all the attributes of an item in an auction"
+
+    Auction:  
+      type: object
+      properties:
+        auctionImagesURL:
+          type: array
+          items:
+            type: string
+            format: uri
+          description: "The url of images of the auction"
+        title:
+          type: string
+        description:
+          type: string
+        location:
+          type: string
+        end: 
+          type: string
+          format: date-time
+        minimumBid:
+          type: integer
+        category:
+          type: integer
+        attributes:
+          $ref: "#/components/schemas/AuctionAttributes"
+        state:
+          type: string
+          enum: ["Draft","Active","Finished","Canceled","Shipped"]
+      required:
+        - title
+        - description
+        - category
+        - minimumBid
+
+    AuctionArray:
+      type: array
+      items:
+        $ref: "#/components/schemas/Auction"
+    
+    Bid:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: float
+          description: "The bid amount placed by the user"
+        bidderId:
+          type: integer
+          description: "The ID of the bidder (the user placing the bid)"
+    
+    BidsArray:
+      type: array
+      items:
+      $ref: "#/components/schemas/Bid"
+
+    User:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        description:
+          type: string
+        profileImageURL:
+          type: string
+          format: uri
+          description: URL to the user profile image
+
+    UserArray:
+      type: array
+      items:
+      $ref: "#/components/schemas/User"
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
